@@ -6,25 +6,79 @@ let Engine = Matter.Engine,
     Composite = Matter.Composite;
 
 let engine;
-//let world;
 let boxes = [];
 let ground;
+let hasSensorPermission = !(DeviceOrientationEvent.requestPermission || DeviceMotionEvent.requestPermission);
+
+function begPermission(){
+  if (DeviceOrientationEvent.requestPermission){
+    DeviceOrientationEvent.requestPermission()
+    .then(response => {
+      if (response == 'granted') {
+        if (DeviceMotionEvent.requestPermission){
+          DeviceMotionEvent.requestPermission()
+          .then(response => {
+            if (response == 'granted') {
+              hasSensorPermission = true;
+            }
+          })
+          .catch(alert)
+        }
+      }
+    })
+    .catch(alert)
+  }
+}
+
+function touchEnded() {
+  if (!hasSensorPermission){
+    begPermission();
+  }
+}
 
 function setup() {
   // Create a Canvas
   createCanvas(400, 400);
+  // iOS向けセンサ許可
+  // if (
+  //   typeof(DeviceOrientationEvent) !== 'undefined' &&
+  //   typeof(DeviceOrientationEvent.requestPermission) === 'function'
+  // ) {
+  //   let permissionButton = createButton('センサを許可する');
+  //   permissionButton.center();
+  //   permissionButton.mousePressed(() => {
+  //     DeviceOrientationEvent.requestPermission().then(response => {
+  //       if (response === 'granted') {
+  //         permissionButton.remove();
+  //       }
+  //     }).catch(console.error);
+  //   });
+  // }
+  if (!hasSensorPermission){
+    begPermission();
+  }
 
   // create an engine
   engine = Engine.create();
-  //world = engine.world;
+  engine.gravity.y = -1.0;
 
   // 地面を追加する
   let mode = {isStatic: true};
-  ground = Bodies.rectangle(200, height, width, 10, mode);
-  Composite.add(engine.world, ground);
+  rectMode(CENTER);
+  groundb = Bodies.rectangle(width/2, height-25, width, 50, mode);
+  Composite.add(engine.world, groundb);
+  groundl = Bodies.rectangle(25, height/2, 50, height, mode);
+  Composite.add(engine.world, groundl);
+  groundr = Bodies.rectangle(width-25, height/2, 50, height, mode);
+  Composite.add(engine.world, groundr);
+  groundt = Bodies.rectangle(width/2, 25, width, 50, mode);
+  Composite.add(engine.world, groundt);
 
-  // create a box
+  // create a boxes
   //box1 = new Box(100, 100, 80, 80);
+  for (let i=0; i<100; i++) {
+    boxes.push(new Box(random(150, 250), 370, 10, 10));
+  }
 
   // create runner
   let runner = Runner.create();
@@ -35,7 +89,11 @@ function setup() {
 }
 
 function mouseDragged() {
-  boxes.push(new Box(mouseX, mouseY, 20, 20));
+  //boxes.push(new Box(mouseX, mouseY, 10, 10));
+  const dx = -(width / 2.0 - mouseX) / width;
+  const dy = -(height / 2.0 - mouseY) / height;
+  engine.gravity.x = dx;
+  engine.gravity.y = dy;
 }
 
 function draw() {
@@ -51,4 +109,5 @@ function draw() {
   fill(170);
   rectMode(CENTER);
   rect(200, height, width, 10);
+  text("rotationX = " + rotationX, 10, 120);
 }
